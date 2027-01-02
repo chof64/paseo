@@ -1,9 +1,10 @@
-// Generates every Paseo app icon from the canonical butterfly mark.
+// Modified in 2027 for Concurrent (@chof64/concurrent)
+// Generates every Concurrent app icon, favicon, and website icon from the canonical mark.
 //
 //   node assets/brand/build-app-icons.mjs
 //
-// The artwork is the white butterfly on a black tile. A desktop development build gets the same
-// tile drawn as a blueprint, so it is never mistaken for an installed app.
+// The artwork is the white 3x3 Concurrent mark on a black tile. A desktop development build gets
+// the same tile drawn as a blueprint, so it is never mistaken for an installed app.
 //
 // The icons that ship are flat. Each platform masks and lights its own icons, and artwork that
 // arrives already lit ends up lit twice. The lit finish is a baked approximation of the Liquid
@@ -19,14 +20,15 @@
 // sharp is not a declared dependency. It resolves from the workspace root, the way opentype.js
 // does for build.mjs.
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
 const brandDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(brandDir, "../..");
-const brandMarkPath = path.join(brandDir, "marks/paseo-white.svg");
+const brandMarkPath = path.join(brandDir, "marks/concurrent-white.svg");
+const NOTICE_HEADER = "<!-- Modified in 2027 for Concurrent (@chof64/concurrent) -->";
 
 const CANVAS = 1024;
 const MACOS_TILE_ON_CANVAS = 824 / CANVAS;
@@ -38,25 +40,25 @@ const LINUX_TILE_ON_CANVAS = 928 / CANVAS;
 // Artwork is drawn in the brand mark's own 700-unit box, which the tile fills.
 const TILE = 700;
 const TILE_RADIUS = 185;
-const MARK_INK = 527;
-// Desktop keeps extra breathing room on the macOS Dock tile (824/1024 canvas).
-const DESKTOP_MARK_SCALE = 0.9;
-const DESKTOP_MARK_INK_ON_TILE = (MARK_INK * DESKTOP_MARK_SCALE) / TILE;
+const MARK_INK = 528;
 
-// iOS and full-bleed square tiles size the open single-stroke butterfly close to Apple's ~80%
-// safe-area keyline (~11% edge margin, matching neighboring icons on the Home Screen).
-const MOBILE_MARK_INK_ON_TILE = 0.78;
-const MOBILE_MARK_SCALE = (MOBILE_MARK_INK_ON_TILE * TILE) / MARK_INK;
+// Standard tile ink matches the 1024x1024 Concurrent source icon (600px grid on 1024px tile).
+const STANDARD_MARK_INK_ON_TILE = 600 / CANVAS;
+const STANDARD_MARK_SCALE = (STANDARD_MARK_INK_ON_TILE * TILE) / MARK_INK;
+
+// Small optical size (<= 32px desktop slots and 48px/16px favicons): fills the full 528/700
+// canonical footprint (~75.4%) so the 3x3 dots and gaps remain distinct at small pixel sizes.
+const SMALL_MARK_SCALE = 1;
 
 // Android adaptive icons use a 108dp canvas with a 72dp visible viewport and a 66dp circular safe
-// zone. Because the butterfly's diagonal span is ~1.16x its bounding box, 56dp height fills 77.8%
-// of the 72dp visible area while keeping its 65dp circumscribed circle inside the 66dp safe zone.
-const ANDROID_ADAPTIVE_MARK_INK = 56 / 108;
-// W3C maskable PWA icons guarantee an inner safe circle of 80% diameter. At 68% bounding-box ink,
-// the butterfly's circumscribed circle is 79% of the canvas.
-const PWA_MASKABLE_MARK_INK_ON_TILE = 0.68;
+// zone (61.1%). Because the 3x3 grid's circumscribed circle (top-left rounded square) is ~1.384x
+// its bounding box, 44% canvas ink keeps its 60.9% circumscribed circle inside the 61.1% safe zone.
+const ANDROID_ADAPTIVE_MARK_INK = 0.44;
+// W3C maskable PWA icons guarantee an inner safe circle of 80% diameter. At 56% bounding-box ink,
+// the 3x3 grid's circumscribed circle is 77.5% of the canvas.
+const PWA_MASKABLE_MARK_INK_ON_TILE = 0.56;
 const PWA_MASKABLE_MARK_SCALE = (PWA_MASKABLE_MARK_INK_ON_TILE * TILE) / MARK_INK;
-const NOTIFICATION_MARK_INK = 0.75;
+const NOTIFICATION_MARK_INK = 0.76;
 
 // Apple's continuous corner. Each pair is a distance back along the incoming edge and a distance
 // along the outgoing edge, in units of the corner radius.
@@ -231,16 +233,27 @@ function litDefs({ tileEdge, markEdge, markShadow }) {
   return `${markBody}${tileGlass}${markGlass}`;
 }
 
-function brandMark(stroke) {
+function readCanonicalMarkPath() {
   const svg = readFileSync(brandMarkPath, "utf8");
   const outline = svg.match(/\bd="([^"]+)"/);
-  const strokeWidth = svg.match(/\bstroke-width="([^"]+)"/);
-  if (!outline || !strokeWidth) {
-    throw new Error(`No stroked mark path in ${brandMarkPath}`);
+  if (!outline) {
+    throw new Error(`No mark path in ${brandMarkPath}`);
   }
-  // The path carries its own `fill="none"`: Icon Composer ignores the one on the <svg> element and
-  // draws a hairline from the end of the stroke back to its start.
-  return `<path d="${outline[1]}" fill="none" stroke="${stroke}" stroke-width="${strokeWidth[1]}" stroke-linecap="round" stroke-linejoin="round" />`;
+  const strokeWidth = svg.match(/\bstroke-width="([^"]+)"/);
+  return {
+    d: outline[1],
+    strokeWidth: strokeWidth ? strokeWidth[1] : null,
+  };
+}
+
+function brandMark(paint) {
+  const { d, strokeWidth } = readCanonicalMarkPath();
+  if (strokeWidth) {
+    // The path carries its own `fill="none"`: Icon Composer ignores the one on the <svg> element
+    // and draws a hairline from the end of the stroke back to its start.
+    return `<path d="${d}" fill="none" stroke="${paint}" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round" />`;
+  }
+  return `<path d="${d}" fill="${paint}" />`;
 }
 
 function scaledAboutCentre(scale, content) {
@@ -347,7 +360,7 @@ function icnsLegacyElements(colorType, maskType, rgba) {
   return [icnsElement(colorType, Buffer.concat(chunks)), icnsElement(maskType, mask)];
 }
 
-async function encodeIcns(icon) {
+async function encodeIcns(standardIcon, smallIcon) {
   const pngSlots = [
     ["ic07", 128],
     ["ic08", 256],
@@ -359,11 +372,12 @@ async function encodeIcns(icon) {
     ["ic14", 512],
   ];
   const elements = [
-    ...icnsLegacyElements("is32", "s8mk", await icon.rgba(16)),
-    ...icnsLegacyElements("il32", "l8mk", await icon.rgba(32)),
+    ...icnsLegacyElements("is32", "s8mk", await smallIcon.rgba(16)),
+    ...icnsLegacyElements("il32", "l8mk", await smallIcon.rgba(32)),
   ];
   for (const [type, size] of pngSlots) {
-    elements.push(icnsElement(type, await icon.png(size)));
+    const source = size <= 32 ? smallIcon : standardIcon;
+    elements.push(icnsElement(type, await source.png(size)));
   }
   const body = Buffer.concat(elements);
   const header = Buffer.alloc(8);
@@ -376,12 +390,12 @@ async function encodeIcns(icon) {
 // tile: the OS adds the mask, margin, Liquid Glass lighting, and dark/tinted/clear variants. The
 // mark stays opaque so it reads as solid white on the black tile.
 function iconComposerFiles({ inkOnTile, squares }) {
-  const layer = "butterfly.svg";
+  const layer = "concurrent-mark.svg";
   const document = {
     fill: { solid: "srgb:0.00000,0.00000,0.00000,1.00000" },
     groups: [
       {
-        layers: [{ "image-name": layer, name: "butterfly" }],
+        layers: [{ "image-name": layer, name: "concurrent-mark" }],
         shadow: { kind: "neutral", opacity: 0.5 },
         translucency: { enabled: false, value: 0.5 },
       },
@@ -400,57 +414,59 @@ function write(file, data) {
   writeFileSync(target, data);
 }
 
-function desktopIcon(artwork, finish, tileOnCanvas) {
+function desktopIcon(artwork, finish, tileOnCanvas, markScale = STANDARD_MARK_SCALE) {
   return rasterizer(
     tileIconSvg({
       artwork,
       finish,
       tileOnCanvas,
       corners: "continuous",
-      markScale: DESKTOP_MARK_SCALE,
+      markScale,
     }),
   );
 }
 
 async function buildDesktopIcons() {
-  const linux = desktopIcon(PRODUCTION, "flat", LINUX_TILE_ON_CANVAS);
-  const windows = desktopIcon(PRODUCTION, "flat", WINDOWS_TILE_ON_CANVAS);
+  const linux = desktopIcon(PRODUCTION, "flat", LINUX_TILE_ON_CANVAS, STANDARD_MARK_SCALE);
+  const linuxSmall = desktopIcon(PRODUCTION, "flat", LINUX_TILE_ON_CANVAS, SMALL_MARK_SCALE);
+  const windows = desktopIcon(PRODUCTION, "flat", WINDOWS_TILE_ON_CANVAS, STANDARD_MARK_SCALE);
+  const windowsSmall = desktopIcon(PRODUCTION, "flat", WINDOWS_TILE_ON_CANVAS, SMALL_MARK_SCALE);
+  const macStandard = desktopIcon(PRODUCTION, "flat", MACOS_TILE_ON_CANVAS, STANDARD_MARK_SCALE);
+  const macSmall = desktopIcon(PRODUCTION, "flat", MACOS_TILE_ON_CANVAS, SMALL_MARK_SCALE);
   const assets = "packages/desktop/assets";
 
   const pngFiles = [
-    ["icon.png", 512],
-    ["32x32.png", 32],
-    ["64x64.png", 64],
-    ["128x128.png", 128],
-    ["128x128@2x.png", 256],
+    ["icon.png", 512, linux],
+    ["32x32.png", 32, linuxSmall],
+    ["64x64.png", 64, linux],
+    ["128x128.png", 128, linux],
+    ["128x128@2x.png", 256, linux],
   ];
-  for (const [file, size] of pngFiles) {
-    write(`${assets}/${file}`, await linux.png(size));
+  for (const [file, size, source] of pngFiles) {
+    write(`${assets}/${file}`, await source.png(size));
   }
 
   const icoEntries = [];
   for (const size of [32, 16, 24, 48, 64, 256]) {
-    icoEntries.push({ size, png: await windows.png(size) });
+    const source = size <= 32 ? windowsSmall : windows;
+    icoEntries.push({ size, png: await source.png(size) });
   }
   write(`${assets}/icon.ico`, encodeIco(icoEntries));
-  write(
-    `${assets}/icon.icns`,
-    await encodeIcns(desktopIcon(PRODUCTION, "flat", MACOS_TILE_ON_CANVAS)),
-  );
+  write(`${assets}/icon.icns`, await encodeIcns(macStandard, macSmall));
   for (const [file, content] of iconComposerFiles({
-    inkOnTile: DESKTOP_MARK_INK_ON_TILE,
+    inkOnTile: STANDARD_MARK_INK_ON_TILE,
     squares: ["macOS"],
   })) {
     write(`${assets}/icon.icon/${file}`, content);
   }
   write(
     `${assets}/icon-dev.png`,
-    await desktopIcon(BLUEPRINT, "flat", MACOS_TILE_ON_CANVAS).png(CANVAS),
+    await desktopIcon(BLUEPRINT, "flat", MACOS_TILE_ON_CANVAS, STANDARD_MARK_SCALE).png(CANVAS),
   );
 }
 
 async function buildMobileIcons() {
-  const flat = (corners, markScale = MOBILE_MARK_SCALE) =>
+  const flat = (corners, markScale = STANDARD_MARK_SCALE) =>
     rasterizer(
       tileIconSvg({ artwork: PRODUCTION, finish: "flat", tileOnCanvas: 1, corners, markScale }),
     );
@@ -467,10 +483,10 @@ async function buildMobileIcons() {
   const notification = rasterizer(markOnlySvg(NOTIFICATION_MARK_INK));
 
   for (const [file, content] of iconComposerFiles({
-    inkOnTile: MOBILE_MARK_INK_ON_TILE,
+    inkOnTile: STANDARD_MARK_INK_ON_TILE,
     squares: "shared",
   })) {
-    write(`packages/app/assets/images/Paseo.icon/${file}`, content);
+    write(`packages/app/assets/images/Concurrent.icon/${file}`, content);
   }
   write("packages/app/assets/images/icon.png", await square.opaquePng(1024));
   write("packages/app/public/apple-touch-icon.png", await square.opaquePng(180));
@@ -488,19 +504,78 @@ async function buildMobileIcons() {
   write("packages/app/public/pwa-icon-512.png", await masked.png(512));
   write("packages/app/public/pwa-icon-maskable-192.png", await pwaMaskable.opaquePng(192));
   write("packages/app/public/pwa-icon-maskable-512.png", await pwaMaskable.opaquePng(512));
-  write("fastlane/metadata/android/en-US/images/icon.png", await square.opaquePng(512));
+  if (existsSync(path.join(repoRoot, "fastlane"))) {
+    write("fastlane/metadata/android/en-US/images/icon.png", await square.opaquePng(512));
+  }
+}
+
+function faviconSvg({ statusColor, includeNotice = false } = {}) {
+  // Uses the canonical 528/700 (~75.4%) optical small-size scale on a rounded black tile so the
+  // 3x3 grid stays crisp in 16px-48px browser tabs. Status variants knock out a black halo behind
+  // the bottom-right indicator dot so it separates cleanly from adjacent grid circles.
+  const statusBadge = statusColor
+    ? [
+        '  <circle cx="572" cy="572" r="148" fill="#000000" />',
+        `  <circle cx="572" cy="572" r="122" fill="${statusColor}" />`,
+      ]
+    : [];
+  return [
+    ...(includeNotice ? [NOTICE_HEADER] : []),
+    `<svg width="48" height="48" viewBox="0 0 ${TILE} ${TILE}" fill="none" xmlns="http://www.w3.org/2000/svg">`,
+    `  <rect width="${TILE}" height="${TILE}" rx="156" fill="#000000" />`,
+    `  ${brandMark("#FFFFFF")}`,
+    ...statusBadge,
+    "</svg>",
+    "",
+  ].join("\n");
+}
+
+async function buildAppFavicons() {
+  const baseSvg = faviconSvg();
+  const basePng = await rasterizer(baseSvg).png(48);
+  write("packages/app/assets/images/favicon.png", basePng);
+
+  const variants = [
+    { suffix: "", statusColor: null },
+    { suffix: "-running", statusColor: "#3b82f6" },
+    { suffix: "-attention", statusColor: "#22c55e" },
+  ];
+
+  for (const { suffix, statusColor } of variants) {
+    const svg = statusColor ? faviconSvg({ statusColor }) : baseSvg;
+    const png = statusColor ? await rasterizer(svg).png(48) : basePng;
+    for (const scheme of ["dark", "light"]) {
+      write(`packages/app/assets/images/favicon-${scheme}${suffix}.png`, png);
+    }
+  }
+}
+
+async function buildWebsiteIcons() {
+  const canonicalMark = readFileSync(brandMarkPath, "utf8");
+  const websiteFavicon = faviconSvg({ includeNotice: true });
+  write("packages/website/public/logo.svg", `${NOTICE_HEADER}\n${canonicalMark}`);
+  write("packages/website/public/favicon.svg", websiteFavicon);
+
+  const icon = rasterizer(websiteFavicon);
+  const icoEntries = [];
+  for (const size of [48, 32, 16]) {
+    icoEntries.push({ size, png: await icon.png(size) });
+  }
+  write("packages/website/public/favicon.ico", encodeIco(icoEntries));
 }
 
 async function buildLitIcons() {
   for (const [file, artwork] of [
-    ["paseo-lit.png", PRODUCTION],
-    ["paseo-dev-lit.png", BLUEPRINT],
+    ["concurrent-lit.png", PRODUCTION],
+    ["concurrent-dev-lit.png", BLUEPRINT],
   ]) {
-    const icon = desktopIcon(artwork, "lit", MACOS_TILE_ON_CANVAS);
+    const icon = desktopIcon(artwork, "lit", MACOS_TILE_ON_CANVAS, STANDARD_MARK_SCALE);
     write(`assets/brand/app-icons/${file}`, await icon.png(CANVAS));
   }
 }
 
 await buildDesktopIcons();
 await buildMobileIcons();
+await buildAppFavicons();
+await buildWebsiteIcons();
 await buildLitIcons();

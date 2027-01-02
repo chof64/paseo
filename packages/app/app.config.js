@@ -1,4 +1,4 @@
-// Modified in 2026 for Concurrent (@chof64/concurrent)
+// Modified in 2026-2027 for Concurrent (@chof64/concurrent)
 const fs = require("node:fs");
 const path = require("node:path");
 const pkg = require("./package.json");
@@ -157,7 +157,7 @@ module.exports = ({ config } = {}) => {
     userInterfaceStyle: "automatic",
     newArchEnabled: true,
     ios: {
-      icon: "./assets/images/Paseo.icon",
+      icon: "./assets/images/Concurrent.icon",
       supportsTablet: true,
       infoPlist: {
         NSMicrophoneUsageDescription: "This app needs access to the microphone for voice commands.",

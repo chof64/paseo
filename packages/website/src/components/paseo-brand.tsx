@@ -1,20 +1,20 @@
-// Modified in 2026 for Concurrent (@chof64/concurrent)
-// Canonical Paseo and Paseo Hub brand marks and lockups, sourced directly from
+// Modified in 2026-2027 for Concurrent (@chof64/concurrent)
+// Canonical Concurrent and Paseo Hub brand marks and lockups, sourced directly from
 // `assets/brand/` (see `assets/brand/README.md`).
 
 import type * as React from "react";
 import hubLockupSvg from "../../../../assets/brand/lockups/hub-white.svg?raw";
 import paseoHubLockupSvg from "../../../../assets/brand/lockups/paseo-hub-white.svg?raw";
-import paseoLockupSvg from "../../../../assets/brand/lockups/paseo-white.svg?raw";
+import concurrentLockupSvg from "../../../../assets/brand/lockups/concurrent-white.svg?raw";
 import paseoHubMarkSvg from "../../../../assets/brand/marks/paseo-hub-white.svg?raw";
-import paseoMarkSvg from "../../../../assets/brand/marks/paseo-white.svg?raw";
+import concurrentMarkSvg from "../../../../assets/brand/marks/concurrent-white.svg?raw";
 
 interface ParsedMark {
   width: number;
   height: number;
   viewBox: string;
   path: string;
-  strokeWidth: number;
+  strokeWidth: number | null;
 }
 
 interface ParsedLockup extends ParsedMark {
@@ -27,6 +27,10 @@ function readAttr(tag: string, name: string, source: string): string {
     throw new Error(`Missing ${name} attribute in canonical brand SVG (${source})`);
   }
   return match[1];
+}
+
+function readOptionalAttr(tag: string, name: string): string | null {
+  return tag.match(new RegExp(`${name}="([^"]+)"`))?.[1] ?? null;
 }
 
 function parseSvgHeader(svg: string, source: string) {
@@ -48,12 +52,13 @@ function parseMark(svg: string, source: string): ParsedMark {
   if (paths.length !== 1) {
     throw new Error(`Expected 1 path in brand mark SVG (${source}), found ${paths.length}`);
   }
+  const strokeWidthAttr = readOptionalAttr(paths[0], "stroke-width");
   return {
     width,
     height,
     viewBox,
     path: readAttr(paths[0], "d", source),
-    strokeWidth: Number(readAttr(paths[0], "stroke-width", source)),
+    strokeWidth: strokeWidthAttr !== null ? Number(strokeWidthAttr) : null,
   };
 }
 
@@ -62,21 +67,37 @@ function parseLockup(svg: string, source: string): ParsedLockup {
   if (paths.length !== 2) {
     throw new Error(`Expected 2 paths in brand lockup SVG (${source}), found ${paths.length}`);
   }
+  const strokeWidthAttr = readOptionalAttr(paths[0], "stroke-width");
   return {
     width,
     height,
     viewBox,
     path: readAttr(paths[0], "d", source),
-    strokeWidth: Number(readAttr(paths[0], "stroke-width", source)),
+    strokeWidth: strokeWidthAttr !== null ? Number(strokeWidthAttr) : null,
     wordmarkPath: readAttr(paths[1], "d", source),
   };
 }
 
-const CONCURRENT_MARK = parseMark(paseoMarkSvg, "marks/paseo-white.svg");
+const CONCURRENT_MARK = parseMark(concurrentMarkSvg, "marks/concurrent-white.svg");
 const CONCURRENT_HUB_MARK = parseMark(paseoHubMarkSvg, "marks/paseo-hub-white.svg");
-const CONCURRENT_LOCKUP = parseLockup(paseoLockupSvg, "lockups/paseo-white.svg");
+const CONCURRENT_LOCKUP = parseLockup(concurrentLockupSvg, "lockups/concurrent-white.svg");
 const CONCURRENT_HUB_LOCKUP = parseLockup(paseoHubLockupSvg, "lockups/paseo-hub-white.svg");
 const HUB_LOCKUP = parseLockup(hubLockupSvg, "lockups/hub-white.svg");
+
+function MarkPath({ asset }: { asset: ParsedMark }) {
+  if (asset.strokeWidth !== null) {
+    return (
+      <path
+        d={asset.path}
+        stroke="currentColor"
+        strokeWidth={asset.strokeWidth}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    );
+  }
+  return <path d={asset.path} fill="currentColor" />;
+}
 
 function BrandMark({ asset, props }: { asset: ParsedMark; props: React.SVGProps<SVGSVGElement> }) {
   return (
@@ -89,13 +110,7 @@ function BrandMark({ asset, props }: { asset: ParsedMark; props: React.SVGProps<
       aria-hidden="true"
       {...props}
     >
-      <path
-        d={asset.path}
-        stroke="currentColor"
-        strokeWidth={asset.strokeWidth}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      <MarkPath asset={asset} />
     </svg>
   );
 }
@@ -129,13 +144,7 @@ function BrandLockup({ asset, props }: { asset: ParsedLockup; props: BrandLockup
       aria-hidden="true"
       {...svgProps}
     >
-      <path
-        d={asset.path}
-        stroke="currentColor"
-        strokeWidth={asset.strokeWidth}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      <MarkPath asset={asset} />
       <path
         d={asset.wordmarkPath}
         fill="currentColor"
@@ -171,13 +180,7 @@ function TextWordmarkLockup({
       aria-hidden="true"
       {...svgProps}
     >
-      <path
-        d={asset.path}
-        stroke="currentColor"
-        strokeWidth={asset.strokeWidth}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      <MarkPath asset={asset} />
       <text
         x={224 - tighten}
         y={114}
@@ -193,7 +196,7 @@ function TextWordmarkLockup({
   );
 }
 
-/** Canonical butterfly mark (700x700 viewBox, stroked with currentColor). */
+/** Canonical Concurrent 3x3 mark (700x700 viewBox, filled with currentColor). */
 export function PaseoMark(props: React.SVGProps<SVGSVGElement>) {
   return <BrandMark asset={CONCURRENT_MARK} props={props} />;
 }

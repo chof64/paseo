@@ -1,4 +1,4 @@
-// Modified in 2026 for Concurrent (@chof64/concurrent)
+// Modified in 2026-2027 for Concurrent (@chof64/concurrent)
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -14,16 +14,18 @@ function extractPathData(svg: string): string[] {
 }
 
 describe("paseo brand assets", () => {
-  it("renders canonical Paseo and Paseo Hub marks with currentColor", () => {
+  it("renders canonical Concurrent and Paseo Hub marks with currentColor", () => {
     const paseoHtml = renderToStaticMarkup(<PaseoMark className="h-6 w-6" />);
     const hubHtml = renderToStaticMarkup(<PaseoHubMark className="h-6 w-6" />);
-    const canonicalPaseo = readFileSync(path.join(BRAND_ROOT, "marks/paseo-white.svg"), "utf8");
+    const canonicalConcurrent = readFileSync(
+      path.join(BRAND_ROOT, "marks/concurrent-white.svg"),
+      "utf8",
+    );
     const canonicalHub = readFileSync(path.join(BRAND_ROOT, "marks/paseo-hub-white.svg"), "utf8");
 
     expect(paseoHtml).toContain('viewBox="0 0 700 700"');
-    expect(paseoHtml).toContain('stroke="currentColor"');
-    expect(paseoHtml).toContain('stroke-width="50"');
-    expect(extractPathData(paseoHtml)).toEqual(extractPathData(canonicalPaseo));
+    expect(paseoHtml).toContain('fill="currentColor"');
+    expect(extractPathData(paseoHtml)).toEqual(extractPathData(canonicalConcurrent));
 
     expect(hubHtml).toContain('viewBox="0 0 700 700"');
     expect(hubHtml).toContain('stroke="currentColor"');
@@ -35,7 +37,6 @@ describe("paseo brand assets", () => {
     const concurrentHtml = renderToStaticMarkup(<PaseoLockup className="h-6 w-auto" />);
     expect(concurrentHtml).toContain('viewBox="0 0 820 144"');
     expect(concurrentHtml).toContain('height="144"');
-    expect(concurrentHtml).toContain('stroke="currentColor"');
     expect(concurrentHtml).toContain('fill="currentColor"');
     expect(concurrentHtml).toContain(">Concurrent<");
 
@@ -59,13 +60,19 @@ describe("paseo brand assets", () => {
   });
 
   it("keeps public/logo.svg and public/favicon.svg aligned with assets/brand", () => {
-    const canonicalPaseo = readFileSync(path.join(BRAND_ROOT, "marks/paseo-white.svg"), "utf8");
-    const publicLogo = readFileSync(path.join(WEBSITE_PUBLIC, "logo.svg"), "utf8");
+    const canonicalConcurrent = readFileSync(
+      path.join(BRAND_ROOT, "marks/concurrent-white.svg"),
+      "utf8",
+    );
+    const publicLogo = readFileSync(path.join(WEBSITE_PUBLIC, "logo.svg"), "utf8").replace(
+      /^<!--[\s\S]*?-->\n/,
+      "",
+    );
     const publicFavicon = readFileSync(path.join(WEBSITE_PUBLIC, "favicon.svg"), "utf8");
 
-    expect(publicLogo).toBe(canonicalPaseo);
+    expect(publicLogo).toBe(canonicalConcurrent);
     expect(publicFavicon).toContain('<rect width="700" height="700" rx="156" fill="#000000"');
-    expect(extractPathData(publicFavicon)).toEqual(extractPathData(canonicalPaseo));
+    expect(extractPathData(publicFavicon)).toEqual(extractPathData(canonicalConcurrent));
   });
 
   it("ships a multi-size favicon.ico with 48, 32, and 16px entries", () => {

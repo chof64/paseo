@@ -56,11 +56,13 @@ in 2026-2027 for Concurrent (@chof64/concurrent):
 - package.json
 - concurrent.json (renamed from upstream paseo.json; project config file and env renamed
   from PASEO_* to CONCURRENT_*)
+- packages/app/assets/images/Concurrent.icon/icon.json
 - packages/app/package.json
 - packages/app/public/manifest.json
 - packages/app/tsconfig.json
 - packages/cli/package.json
 - packages/client/package.json
+- packages/desktop/assets/icon.icon/icon.json
 - packages/desktop/package.json
 - packages/expo-two-way-audio/package.json
 - packages/highlight/package.json

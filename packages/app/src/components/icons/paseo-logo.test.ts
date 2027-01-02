@@ -1,17 +1,17 @@
-// Modified in 2026 for Concurrent (@chof64/concurrent)
+// Modified in 2026-2027 for Concurrent (@chof64/concurrent)
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { renderWebProbe } from "./test-web-probe";
 
 const CANONICAL_SVG = readFileSync(
-  path.resolve(import.meta.dirname, "../../../../../assets/brand/marks/paseo-white.svg"),
+  path.resolve(import.meta.dirname, "../../../../../assets/brand/marks/concurrent-white.svg"),
   "utf8",
 );
 const CANONICAL_PATH = CANONICAL_SVG.match(/d="([^"]+)"/)?.[1] ?? "";
 
 describe("PaseoLogo", () => {
-  it("renders the canonical single-line stroked butterfly mark and tracks theme foreground color", async () => {
+  it("renders the canonical filled Concurrent mark and tracks theme foreground color", async () => {
     const result = await renderWebProbe(`
       import React from "react";
       import { renderToStaticMarkup } from "react-dom/server";
@@ -47,18 +47,14 @@ describe("PaseoLogo", () => {
     expect(rendered.explicit).toContain('height="24"');
     expect(rendered.explicit).toContain('viewBox="0 0 700 700"');
     expect(rendered.explicit).toContain(`d="${CANONICAL_PATH}"`);
-    expect(rendered.explicit).toContain('stroke="#123456"');
-    expect(rendered.explicit).toContain('stroke-width="50"');
-    expect(rendered.explicit).toContain('stroke-linecap="round"');
-    expect(rendered.explicit).toContain('stroke-linejoin="round"');
-    expect(rendered.explicit).toContain('fill="none"');
+    expect(rendered.explicit).toContain('fill="#123456"');
 
     expect(rendered.cropped).toContain('width="72"');
-    expect(rendered.cropped).toContain('viewBox="86.4 86.4 527.4 527.4"');
+    expect(rendered.cropped).toContain('viewBox="86 86 528 528"');
 
     expect(rendered.light).toContain('width="32"');
-    expect(rendered.light).toContain('stroke="#111111"');
-    expect(rendered.dark).toContain('stroke="#eeeeee"');
+    expect(rendered.light).toContain('fill="#111111"');
+    expect(rendered.dark).toContain('fill="#eeeeee"');
   });
 
   it("renders the Concurrent lockup (mark + wordmark) and tracks theme foreground color", async () => {
@@ -92,11 +88,11 @@ describe("PaseoLogo", () => {
 
     expect(rendered.explicit).toContain('height="22"');
     expect(rendered.explicit).toContain(`d="${CANONICAL_PATH}"`);
-    expect(rendered.explicit).toContain('stroke="#123456"');
+    expect(rendered.explicit).toContain('fill="#123456"');
     expect(rendered.explicit).toContain("Concurrent");
 
-    expect(rendered.light).toContain('stroke="#111111"');
+    expect(rendered.light).toContain('fill="#111111"');
     expect(rendered.light).toContain("Concurrent");
-    expect(rendered.dark).toContain('stroke="#eeeeee"');
+    expect(rendered.dark).toContain('fill="#eeeeee"');
   });
 });

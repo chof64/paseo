@@ -1,3 +1,4 @@
+// Modified in 2027 for Concurrent (@chof64/concurrent)
 import { execFile } from "node:child_process";
 import { existsSync, promises as fs } from "node:fs";
 import path from "node:path";
@@ -5,7 +6,7 @@ import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
 // Stamped icons are cached under this version. Bump it when the stamp or the base icon art changes.
-const STAMP_CACHE_VERSION = "v3";
+const STAMP_CACHE_VERSION = "v4";
 
 export const MONOSPACE_FONT_CANDIDATES = [
   "Menlo-Bold",

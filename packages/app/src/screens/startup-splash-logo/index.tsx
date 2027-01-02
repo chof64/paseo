@@ -1,3 +1,4 @@
+// Modified in 2027 for Concurrent (@chof64/concurrent)
 import { useEffect, useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
@@ -19,10 +20,7 @@ import {
 } from "./shimmer";
 
 const styles = StyleSheet.create({
-  logo: {
-    // Optical: the glyph sits right of the SVG's centre. The launch splash centres the glyph.
-    transform: [{ translateX: -4 }],
-  },
+  logo: {},
   shimmerMask: {
     width: MOBILE_SPLASH_LOGO_SIZE,
     height: MOBILE_SPLASH_LOGO_SIZE,
